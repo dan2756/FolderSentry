@@ -181,6 +181,13 @@ func TestMeasureMissingRoot(t *testing.T) {
 	}
 }
 
+func TestMeasureEmptyPath(t *testing.T) {
+	_, err := Measure(context.Background(), "", Options{})
+	if err == nil {
+		t.Fatal(`Measure("") succeeded; an empty path must not be read as the current directory`)
+	}
+}
+
 func TestMeasureCanceled(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "a", "b"), 10)

@@ -80,9 +80,15 @@ type walker struct {
 // Symbolic links inside the tree are never followed (the link itself is
 // counted); if root itself is a symlink it is resolved first. Files with
 // several hard links are counted once. Entries that cannot be read are
-// skipped and counted in Result.Warnings; only an unreadable root is an error.
+// skipped and counted in Result.Warnings; only an unreadable root is an
+// error. An empty root is an error too.
 func Measure(ctx context.Context, root string, opts Options) (Result, error) {
 	res := Result{Path: root}
+	// EvalSymlinks("") returns "." and would measure the caller's working
+	// directory. An empty argument is a mistake, not a request for ".".
+	if root == "" {
+		return res, fmt.Errorf("empty path")
+	}
 	start, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return res, err

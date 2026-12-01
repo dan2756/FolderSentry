@@ -190,6 +190,11 @@ func absPaths(paths []string) ([]string, error) {
 	seen := make(map[string]bool)
 	out := make([]string, 0, len(paths))
 	for _, p := range paths {
+		// Abs("") is the working directory, so an empty argument would
+		// silently record and alert on wherever sizewatch was started.
+		if p == "" {
+			return nil, fmt.Errorf("empty path")
+		}
 		abs, err := filepath.Abs(p)
 		if err != nil {
 			return nil, err
