@@ -520,6 +520,34 @@ func TestRunningWatchHonorsSharedCooldown(t *testing.T) {
 	}
 }
 
+func TestEmptyPath(t *testing.T) {
+	c := newCLI(t)
+	out, errOut, code := c.run("du", "")
+	if code != exitError || out != "" || !strings.Contains(errOut, "empty path") {
+		t.Errorf("du of an empty path: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+
+	out, errOut, code = c.run("once", "")
+	if code != exitError || out != "" || !strings.Contains(errOut, "empty path") {
+		t.Errorf("once of an empty path: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+	if _, err := os.Stat(c.history); err == nil {
+		t.Error("once of an empty path wrote a history file")
+	}
+
+	out, errOut, code = c.run("report", "")
+	if code != exitError || out != "" || !strings.Contains(errOut, "empty path") {
+		t.Errorf("report of an empty path: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "f"), 10)
+	out, errOut, code = c.run("du", "--apparent", dir, "")
+	if code != exitError || !strings.Contains(out, dir) || !strings.Contains(errOut, "empty path") {
+		t.Errorf("du of a real path and an empty one: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
 func TestDuWriteError(t *testing.T) {
 	var errb bytes.Buffer
 	a := &app{stdout: failWriter{}, stderr: &errb, now: time.Now}
