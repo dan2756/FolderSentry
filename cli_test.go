@@ -520,6 +520,46 @@ func TestRunningWatchHonorsSharedCooldown(t *testing.T) {
 	}
 }
 
+// TestRateUsesExactSampleGap checks that --rate divides by the real time
+// between samples. Rounding both timestamps down to a second turns a 60.8s
+// gap into 60s (a growth under the rate looks over it) and a 59.2s gap into
+// 60s (a growth over the rate looks under it).
+func TestRateUsesExactSampleGap(t *testing.T) {
+	c := newCLI(t)
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a"), 1000)
+	c.now = time.Date(2026, 8, 17, 22, 0, 0, int(100*time.Millisecond), time.UTC)
+	if _, errOut, code := c.run("once", dir, "--apparent", "--quiet", "--rate", "1KB/s"); code != 0 {
+		t.Fatalf("first once: exit %d: %s", code, errOut)
+	}
+
+	// 60400 bytes in 60.8s is 993 B/s, under 1KB/s. As 60s it would be 1007 B/s.
+	write(t, filepath.Join(dir, "b"), 60400)
+	c.now = c.now.Add(60*time.Second + 800*time.Millisecond)
+	var under []outcomeJSON
+	c.runJSON(&under, "once", dir, "--apparent", "--rate", "1KB/s")
+	if under[0].Alert != "" || len(under[0].Reasons) != 0 {
+		t.Fatalf("60.8s gap of 60400 bytes is under 1KB/s, got %+v", under[0])
+	}
+
+	c = newCLI(t)
+	dir = t.TempDir()
+	write(t, filepath.Join(dir, "a"), 1000)
+	c.now = time.Date(2026, 8, 17, 22, 0, 0, int(900*time.Millisecond), time.UTC)
+	if _, errOut, code := c.run("once", dir, "--apparent", "--quiet", "--rate", "1KB/s"); code != 0 {
+		t.Fatalf("first once: exit %d: %s", code, errOut)
+	}
+
+	// 59600 bytes in 59.2s is 1007 B/s, over 1KB/s. As 60s it would be 993 B/s.
+	write(t, filepath.Join(dir, "b"), 59600)
+	c.now = c.now.Add(59*time.Second + 200*time.Millisecond)
+	var over []outcomeJSON
+	c.runJSON(&over, "once", dir, "--apparent", "--rate", "1KB/s")
+	if over[0].Alert != "fired" || len(over[0].Reasons) != 1 || over[0].Reasons[0] != trigger.Rate {
+		t.Fatalf("59.2s gap of 59600 bytes is over 1KB/s, got %+v", over[0])
+	}
+}
+
 func TestEmptyPath(t *testing.T) {
 	c := newCLI(t)
 	out, errOut, code := c.run("du", "")

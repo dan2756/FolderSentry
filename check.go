@@ -50,7 +50,10 @@ func (m *monitor) round(ctx context.Context, paths []string) ([]outcome, error) 
 	outs := make([]outcome, 0, len(paths))
 	var fresh []history.Sample
 	for _, p := range paths {
-		start := m.a.now().UTC().Truncate(time.Second)
+		// Keep the sub-second part. Rounding both samples down to a second
+		// changes the gap by up to a second, which flips --rate when the
+		// growth sits near the threshold.
+		start := m.a.now().UTC()
 		res, err := walk.Measure(ctx, p, m.measure)
 		if ctx.Err() != nil {
 			break
