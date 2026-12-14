@@ -214,8 +214,8 @@ a space: `4096`, `500MB`, `1.5 GiB`, `10g`.
 | Units | Base |
 | --- | --- |
 | `B` | bytes |
-| `KB`, `MB`, `GB`, `TB`, `PB` (or `K`, `M`, `G`, `T`, `P`) | decimal: powers of 1000 |
-| `KiB`, `MiB`, `GiB`, `TiB`, `PiB` | binary: powers of 1024 |
+| `KB`, `MB`, `GB`, `TB`, `PB`, `EB` (or `K`, `M`, `G`, `T`, `P`, `E`) | decimal: powers of 1000 |
+| `KiB`, `MiB`, `GiB`, `TiB`, `PiB`, `EiB` | binary: powers of 1024 |
 
 Output always uses decimal units, e.g. `1.5 GB` for 1,500,000,000 bytes.
 Note that `--spike 1GB` and `--spike 1GiB` differ by about 7%.

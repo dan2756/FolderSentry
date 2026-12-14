@@ -1,7 +1,8 @@
 // Package units parses and formats byte sizes, growth rates and durations.
 //
-// Size parsing accepts both bases: KB, MB, GB, TB and PB are decimal (powers of
-// 1000) and KiB, MiB, GiB, TiB and PiB are binary (powers of 1024).
+// Size parsing accepts both bases: KB, MB, GB, TB, PB and EB are decimal
+// (powers of 1000) and KiB, MiB, GiB, TiB, PiB and EiB are binary (powers of
+// 1024).
 // Formatting always uses decimal units, so 1 GB = 1,000,000,000 bytes.
 package units
 
@@ -20,16 +21,18 @@ var sizeUnits = map[string]float64{
 	"g": 1e9, "gb": 1e9,
 	"t": 1e12, "tb": 1e12,
 	"p": 1e15, "pb": 1e15,
+	"e": 1e18, "eb": 1e18,
 	"kib": 1 << 10,
 	"mib": 1 << 20,
 	"gib": 1 << 30,
 	"tib": 1 << 40,
 	"pib": 1 << 50,
+	"eib": 1 << 60,
 }
 
 // ParseSize parses a size such as "500MB", "1.5 GiB", "10gb" or "4096".
 // Units are case-insensitive, a bare number is bytes, and the one-letter
-// forms K, M, G, T and P are decimal like KB, MB and so on.
+// forms K, M, G, T, P and E are decimal like KB, MB and so on.
 func ParseSize(s string) (int64, error) {
 	t := strings.TrimSpace(s)
 	i := 0
@@ -43,7 +46,7 @@ func ParseSize(s string) (int64, error) {
 	}
 	mult, ok := sizeUnits[strings.ToLower(unit)]
 	if !ok {
-		return 0, fmt.Errorf("invalid size %q: unknown unit %q (use B, KB, MB, GB, TB or KiB, MiB, GiB, TiB)", s, unit)
+		return 0, fmt.Errorf("invalid size %q: unknown unit %q (use B, KB, MB, GB, TB, PB, EB or KiB, MiB, GiB, TiB, PiB, EiB)", s, unit)
 	}
 	b := math.Round(v * mult)
 	if b >= math.MaxInt64 {
