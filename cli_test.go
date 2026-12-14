@@ -66,6 +66,25 @@ func write(t *testing.T, path string, n int) {
 	}
 }
 
+func TestWaitAfterRound(t *testing.T) {
+	interval := 5 * time.Minute
+	tests := []struct {
+		elapsed time.Duration
+		want    time.Duration
+	}{
+		{0, interval},
+		{time.Second, interval - time.Second},
+		{interval, 0},
+		{interval + 4*time.Minute + 50*time.Second, 0},
+		{-time.Second, interval},
+	}
+	for _, tt := range tests {
+		if got := waitAfterRound(interval, tt.elapsed); got != tt.want {
+			t.Errorf("waitAfterRound(%v, %v) = %v, want %v", interval, tt.elapsed, got, tt.want)
+		}
+	}
+}
+
 func TestOnceSpikeRunsHook(t *testing.T) {
 	c := newCLI(t)
 	dir := filepath.Join(t.TempDir(), "downloads")
