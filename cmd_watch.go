@@ -52,10 +52,9 @@ func (a *app) watch(ctx context.Context, args []string) error {
 			len(paths), plural(int64(len(paths)), "path", "paths"), units.FormatDuration(time.Duration(interval)), m.store.Path())
 	}
 
-	tick := time.NewTicker(time.Duration(interval))
-	defer tick.Stop()
 	var compacted time.Time
 	for {
+		roundStart := a.now()
 		outs, err := m.round(ctx, paths)
 		// Stopping mid-round still measured some paths. Show that round
 		// before leaving; once does the same. Ctrl-C itself is not a failure.
@@ -77,12 +76,30 @@ func (a *app) watch(ctx context.Context, args []string) error {
 		if stopped {
 			return nil
 		}
+		delay := waitAfterRound(time.Duration(interval), a.now().Sub(roundStart))
+		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return nil
-		case <-tick.C:
+		case <-timer.C:
 		}
 	}
+}
+
+// waitAfterRound is how long to pause after a round so the next one starts
+// at least interval after this one did. A round that overran the interval
+// is followed at once, and the one after that waits a full interval. A
+// ticker instead keeps a catch-up tick, so the round after a slow one can
+// be followed almost immediately by another.
+func waitAfterRound(interval, elapsed time.Duration) time.Duration {
+	if elapsed < 0 {
+		elapsed = 0
+	}
+	if elapsed >= interval {
+		return 0
+	}
+	return interval - elapsed
 }
 
 func plural(n int64, one, many string) string {
