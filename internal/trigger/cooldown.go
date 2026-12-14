@@ -28,7 +28,10 @@ func (c *Cooldown) Allow(path string, now time.Time) bool {
 	if last, ok := c.last[path]; ok && c.Period > 0 && now.Sub(last) < c.Period {
 		return false
 	}
-	c.last[path] = now.UTC().Truncate(time.Second) // tidier state file
+	// Keep the sub-second part. Truncating to a whole second stored an
+	// alert at 0.9s as 0s, so a check at 1.1s looked like the period was
+	// already over.
+	c.last[path] = now.UTC()
 	c.dirty = true
 	return true
 }

@@ -203,6 +203,38 @@ func TestCooldown(t *testing.T) {
 	}
 }
 
+// TestCooldownKeepsSubSecond checks that a short period is measured from
+// the actual alert time. Truncating that time to a whole second let the
+// period expire early by almost a second.
+func TestCooldownKeepsSubSecond(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "cooldown.json")
+	start := t0.Add(900 * time.Millisecond)
+	c, err := LoadCooldown(file, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Allow("/a", start) {
+		t.Fatal("first alert held back")
+	}
+	if err := c.Save(file, start); err != nil {
+		t.Fatal(err)
+	}
+
+	next, err := LoadCooldown(file, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Allow("/a", start.Add(200*time.Millisecond)) {
+		t.Fatal("1s cooldown expired 200ms after the alert")
+	}
+	if next.Allow("/a", start.Add(999*time.Millisecond)) {
+		t.Fatal("1s cooldown expired 1ms early")
+	}
+	if !next.Allow("/a", start.Add(time.Second)) {
+		t.Fatal("1s cooldown still held after a full second")
+	}
+}
+
 func TestCooldownPersists(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "state", "cooldown.json")
 
