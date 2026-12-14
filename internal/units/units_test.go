@@ -30,6 +30,12 @@ func TestParseSize(t *testing.T) {
 		{"1TB", 1_000_000_000_000},
 		{"1TiB", 1 << 40},
 		{"1PB", 1e15},
+		{"1EB", 1e18},
+		{"1eb", 1e18},
+		{"1E", 1e18},
+		{"1.0 EB", 1e18},
+		{"1EiB", 1 << 60},
+		{"9EB", 9e18},
 		{".5KB", 500},
 	}
 	for _, tt := range tests {
@@ -41,7 +47,7 @@ func TestParseSize(t *testing.T) {
 }
 
 func TestParseSizeErrors(t *testing.T) {
-	for _, in := range []string{"", "MB", "-5MB", "5XB", "1.2.3MB", "1e3", "5 M B", "9999999PiB", "1,000"} {
+	for _, in := range []string{"", "MB", "-5MB", "5XB", "1.2.3MB", "1e3", "5 M B", "9999999PiB", "1,000", "10EB", "9.3EB"} {
 		if got, err := ParseSize(in); err == nil {
 			t.Errorf("ParseSize(%q) = %d, want error", in, got)
 		}
@@ -84,7 +90,7 @@ func TestFormatDelta(t *testing.T) {
 }
 
 func TestParseFormatRoundTrip(t *testing.T) {
-	for _, n := range []int64{1, 999, 1_200, 45_600_000, 7_800_000_000} {
+	for _, n := range []int64{1, 999, 1_200, 45_600_000, 7_800_000_000, 1_000_000_000_000_000_000, math.MaxInt64} {
 		back, err := ParseSize(FormatSize(n))
 		if err != nil {
 			t.Fatalf("ParseSize(FormatSize(%d)): %v", n, err)
