@@ -36,6 +36,11 @@ func TestParseSize(t *testing.T) {
 		{"1.0 EB", 1e18},
 		{"1EiB", 1 << 60},
 		{"9EB", 9e18},
+		{"9.2EB", 9_200_000_000_000_000_000},
+		{"1.1EB", 1_100_000_000_000_000_000},
+		{"4.4EB", 4_400_000_000_000_000_000},
+		{"9007199254740993", 9007199254740993},
+		{"9223372036854775807", math.MaxInt64},
 		{".5KB", 500},
 	}
 	for _, tt := range tests {
@@ -47,7 +52,7 @@ func TestParseSize(t *testing.T) {
 }
 
 func TestParseSizeErrors(t *testing.T) {
-	for _, in := range []string{"", "MB", "-5MB", "5XB", "1.2.3MB", "1e3", "5 M B", "9999999PiB", "1,000", "10EB", "9.3EB"} {
+	for _, in := range []string{"", "MB", "-5MB", "5XB", "1.2.3MB", "1e3", "5 M B", "9999999PiB", "1,000", "10EB", "9.3EB", "8EiB", "9223372036854775808"} {
 		if got, err := ParseSize(in); err == nil {
 			t.Errorf("ParseSize(%q) = %d, want error", in, got)
 		}
@@ -98,6 +103,9 @@ func TestParseFormatRoundTrip(t *testing.T) {
 		if math.Abs(float64(back-n)) > float64(n)/100 {
 			t.Errorf("%d -> %q -> %d", n, FormatSize(n), back)
 		}
+	}
+	if back, err := ParseSize("9.2 EB"); err != nil || back != 9_200_000_000_000_000_000 {
+		t.Errorf("ParseSize(9.2 EB) = %d, %v; want 9200000000000000000", back, err)
 	}
 }
 

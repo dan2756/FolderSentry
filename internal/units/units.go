@@ -9,12 +9,13 @@ package units
 import (
 	"fmt"
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
 	"time"
 )
 
-var sizeUnits = map[string]float64{
+var sizeUnits = map[string]int64{
 	"": 1, "b": 1,
 	"k": 1e3, "kb": 1e3,
 	"m": 1e6, "mb": 1e6,
@@ -40,19 +41,42 @@ func ParseSize(s string) (int64, error) {
 		i++
 	}
 	num, unit := t[:i], strings.TrimSpace(t[i:])
-	v, err := strconv.ParseFloat(num, 64)
-	if err != nil {
+	// float64 cannot hold every integer above 2^53, and decimal units such
+	// as 1e18 are not exact in binary floating point. "9.2EB" then landed
+	// 1024 bytes off, and a bare MaxInt64 looked too large.
+	v := new(big.Rat)
+	if _, ok := v.SetString(num); !ok {
 		return 0, fmt.Errorf("invalid size %q", s)
 	}
 	mult, ok := sizeUnits[strings.ToLower(unit)]
 	if !ok {
 		return 0, fmt.Errorf("invalid size %q: unknown unit %q (use B, KB, MB, GB, TB, PB, EB or KiB, MiB, GiB, TiB, PiB, EiB)", s, unit)
 	}
-	b := math.Round(v * mult)
-	if b >= math.MaxInt64 {
+	v.Mul(v, new(big.Rat).SetInt64(mult))
+	b, ok := roundSize(v)
+	if !ok {
 		return 0, fmt.Errorf("invalid size %q: too large", s)
 	}
-	return int64(b), nil
+	return b, nil
+}
+
+// roundSize rounds a non-negative byte count half away from zero, matching
+// math.Round, and reports whether it fits in an int64.
+func roundSize(v *big.Rat) (int64, bool) {
+	if v.Sign() < 0 {
+		return 0, false
+	}
+	var n big.Int
+	if v.IsInt() {
+		n.Set(v.Num())
+	} else {
+		rounded := new(big.Rat).Add(v, big.NewRat(1, 2))
+		n.Div(rounded.Num(), rounded.Denom())
+	}
+	if !n.IsInt64() {
+		return 0, false
+	}
+	return n.Int64(), true
 }
 
 var decimalUnits = []string{"B", "KB", "MB", "GB", "TB", "PB", "EB"}
